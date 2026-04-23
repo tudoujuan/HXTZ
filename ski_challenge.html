@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>滑雪挑战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F4FF 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: #FFFFFF;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #ui > * {
+            pointer-events: auto;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .menu-title {
+            font-size: 48px;
+            color: #FFFFFF;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+        
+        .subtitle {
+            font-size: 18px;
+            color: #E0F4FF;
+            margin-bottom: 40px;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .btn-start {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+        
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        .btn-restart {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            color: white;
+        }
+        
+        .btn-restart:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+        
+        .btn-menu {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+            color: white;
+        }
+        
+        .btn-menu:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+        }
+        
+        .difficulty-container {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .difficulty-btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            border: 3px solid #FFFFFF;
+            border-radius: 15px;
+            cursor: pointer;
+            background: transparent;
+            color: white;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .difficulty-btn:hover,
+        .difficulty-btn.selected {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .difficulty-btn.easy { border-color: #4CAF50; }
+        .difficulty-btn.medium { border-color: #FF9800; }
+        .difficulty-btn.hard { border-color: #F44336; }
+        
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        
+        .hud-item {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .progress-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.1s;
+        }
+        
+        .result-info {
+            text-align: center;
+            color: white;
+            margin: 20px 0;
+        }
+        
+        .result-info h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            color: #FFD700;
+        }
+        
+        .result-info p {
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        
+        .controls-info {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+        
+        .controls-info span {
+            margin: 0 15px;
+        }
+        
+        .key {
+            background: #444;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 0 3px;
+        }
+        
+        .speedometer {
+            position: absolute;
+            bottom: 60px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            pointer-events: none;
+        }
+        
+        .collision-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.3);
+            animation: flash 0.5s ease-out;
+            pointer-events: none;
+            z-index: 50;
+        }
+        
+        @keyframes flash {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="ui">
+            <div id="mainMenu" class="overlay">
+                <h1 class="menu-title">🏔️ 滑雪挑战</h1>
+                <p class="subtitle">在雪道上飞驰，躲避障碍，挑战极限！</p>
+                
+                <div class="difficulty-container">
+                    <button class="difficulty-btn easy selected" data-difficulty="easy">简单</button>
+                    <button class="difficulty-btn medium" data-difficulty="medium">中等</button>
+                    <button class="difficulty-btn hard" data-difficulty="hard">困难</button>
+                </div>
+                
+                <button class="btn btn-start" id="startBtn">开始游戏</button>
+                
+                <div class="controls-info" style="position: relative; bottom: auto; left: auto; transform: none; margin-top: 30px;">
+                    <span><span class="key">←</span><span class="key">→</span> 左右移动</span>
+                    <span><span class="key">↑</span> 加速</span>
+                    <span><span class="key">↓</span> 减速</span>
+                </div>
+            </div>
+            
+            <div id="gameHUD" class="hidden">
+                <div class="hud">
+                    <div class="hud-item">⏱️ 时间: <span id="timerDisplay">0.00</span>秒</div>
+                    <div class="hud-item">🏆 难度: <span id="difficultyDisplay">简单</span></div>
+                </div>
+                <div class="speedometer">🚀 速度: <span id="speedDisplay">0</span> km/h</div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+            
+            <div id="finishMenu" class="overlay hidden">
+                <h1 class="menu-title">🎉 恭喜完成！</h1>
+                <div class="result-info">
+                    <h2>成绩详情</h2>
+                    <p>用时: <span id="finishTime">0.00</span> 秒</p>
+                    <p>难度: <span id="finishDifficulty">简单</span></p>
+                    <p>最高速度: <span id="finishMaxSpeed">0</span> km/h</p>
+                </div>
+                <div style="display: flex; gap: 15px;">
+                    <button class="btn btn-restart" id="restartBtn">再来一次</button>
+                    <button class="btn btn-menu" id="menuBtn">返回菜单</button>
+                </div>
+            </div>
+            
+            <div id="crashMenu" class="overlay hidden">
+                <h1 class="menu-title">💥 发生碰撞！</h1>
+                <div class="result-info">
+                    <p>滑雪小人撞到了障碍物！</p>
+                    <p style="margin-top: 10px;">当前用时: <span id="crashTime">0.00</span> 秒</p>
+                </div>
+                <div style="display: flex; gap: 15px;">
+                    <button class="btn btn-restart" id="retryBtn">重新开始</button>
+                    <button class="btn btn-menu" id="crashMenuBtn">返回菜单</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SkiChallenge {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                this.gameState = 'menu';
+                this.difficulty = 'easy';
+                
+                this.difficultySettings = {
+                    easy: {
+                        obstacleFrequency: 0.015,
+                        baseSpeed: 3,
+                        maxSpeed: 10,
+                        trackLength: 3000,
+                        hillIntensity: 0.3
+                    },
+                    medium: {
+                        obstacleFrequency: 0.025,
+                        baseSpeed: 4,
+                        maxSpeed: 12,
+                        trackLength: 4000,
+                        hillIntensity: 0.5
+                    },
+                    hard: {
+                        obstacleFrequency: 0.04,
+                        baseSpeed: 5,
+                        maxSpeed: 15,
+                        trackLength: 5000,
+                        hillIntensity: 0.7
+                    }
+                };
+                
+                this.player = {
+                    x: 400,
+                    y: 350,
+                    width: 30,
+                    height: 50,
+                    vx: 0,
+                    vy: 0,
+                    speed: 0,
+                    maxSpeed: 10,
+                    acceleration: 0,
+                    friction: 0.98,
+                    turnSpeed: 0.3,
+                    angle: 0,
+                    leaning: 0
+                };
+                
+                this.track = [];
+                this.obstacles = [];
+                this.trackOffset = 0;
+                this.trackLength = 3000;
+                
+                this.timer = 0;
+                this.startTime = 0;
+                this.maxSpeedReached = 0;
+                
+                this.keys = {};
+                this.particles = [];
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.generateTrack();
+                this.gameLoop();
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+                
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('restartBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('menuBtn').addEventListener('click', () => this.showMenu());
+                document.getElementById('retryBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('crashMenuBtn').addEventListener('click', () => this.showMenu());
+                
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+                        e.target.classList.add('selected');
+                        this.difficulty = e.target.dataset.difficulty;
+                    });
+                });
+            }
+            
+            generateTrack() {
+                const settings = this.difficultySettings[this.difficulty];
+                this.track = [];
+                this.obstacles = [];
+                this.trackLength = settings.trackLength;
+                
+                let hillOffset = 0;
+                let hillSpeed = 0.02 + Math.random() * 0.02;
+                let hillPhase = Math.random() * Math.PI * 2;
+                
+                for (let y = 0; y < this.trackLength + this.canvas.height; y += 5) {
+                    hillPhase += hillSpeed;
+                    hillOffset = Math.sin(hillPhase) * 50 * settings.hillIntensity +
+                                Math.sin(hillPhase * 2.3) * 30 * settings.hillIntensity +
+                                Math.sin(hillPhase * 0.7) * 70 * settings.hillIntensity;
+                    
+                    const leftEdge = 100 + hillOffset;
+                    const rightEdge = 700 + hillOffset;
+                    
+                    this.track.push({
+                        y: y,
+                        leftEdge: leftEdge,
+                        rightEdge: rightEdge,
+                        centerX: (leftEdge + rightEdge) / 2
+                    });
+                    
+                    if (y > 200 && y < this.trackLength - 100 && Math.random() < settings.obstacleFrequency) {
+                        const obstacleType = Math.random() < 0.6 ? 'tree' : 'rock';
+                        const trackX = leftEdge + 40 + Math.random() * (rightEdge - leftEdge - 80);
+                        
+                        this.obstacles.push({
+                            x: trackX,
+                            y: y,
+                            type: obstacleType,
+                            width: obstacleType === 'tree' ? 40 : 50,
+                            height: obstacleType === 'tree' ? 60 : 40
+                        });
+                    }
+                }
+                
+                this.trackOffset = 0;
+            }
+            
+            startGame() {
+                const settings = this.difficultySettings[this.difficulty];
+                
+                this.gameState = 'playing';
+                this.timer = 0;
+                this.startTime = performance.now();
+                this.maxSpeedReached = 0;
+                
+                this.player = {
+                    x: 400,
+                    y: 350,
+                    width: 30,
+                    height: 50,
+                    vx: 0,
+                    vy: settings.baseSpeed,
+                    speed: settings.baseSpeed,
+                    maxSpeed: settings.maxSpeed,
+                    acceleration: 0,
+                    friction: 0.98,
+                    turnSpeed: 0.3,
+                    angle: 0,
+                    leaning: 0
+                };
+                
+                this.particles = [];
+                this.trackOffset = 0;
+                
+                this.generateTrack();
+                
+                document.getElementById('mainMenu').classList.add('hidden');
+                document.getElementById('finishMenu').classList.add('hidden');
+                document.getElementById('crashMenu').classList.add('hidden');
+                document.getElementById('gameHUD').classList.remove('hidden');
+                
+                const difficultyNames = { easy: '简单', medium: '中等', hard: '困难' };
+                document.getElementById('difficultyDisplay').textContent = difficultyNames[this.difficulty];
+            }
+            
+            showMenu() {
+                this.gameState = 'menu';
+                document.getElementById('mainMenu').classList.remove('hidden');
+                document.getElementById('finishMenu').classList.add('hidden');
+                document.getElementById('crashMenu').classList.add('hidden');
+                document.getElementById('gameHUD').classList.add('hidden');
+            }
+            
+            update(deltaTime) {
+                if (this.gameState !== 'playing') return;
+                
+                this.timer = (performance.now() - this.startTime) / 1000;
+                
+                this.updatePlayer(deltaTime);
+                this.checkCollisions();
+                this.updateParticles(deltaTime);
+                this.updateUI();
+                
+                const progress = (this.trackOffset / this.trackLength) * 100;
+                if (progress >= 100) {
+                    this.finishGame();
+                }
+            }
+            
+            updatePlayer(deltaTime) {
+                const settings = this.difficultySettings[this.difficulty];
+                
+                if (this.keys['ArrowUp']) {
+                    this.player.acceleration = 0.15;
+                } else if (this.keys['ArrowDown']) {
+                    this.player.acceleration = -0.1;
+                } else {
+                    this.player.acceleration = 0;
+                }
+                
+                if (this.keys['ArrowLeft']) {
+                    this.player.vx -= this.player.turnSpeed;
+                    this.player.leaning = Math.max(this.player.leaning - 0.15, -1);
+                } else if (this.keys['ArrowRight']) {
+                    this.player.vx += this.player.turnSpeed;
+                    this.player.leaning = Math.min(this.player.leaning + 0.15, 1);
+                } else {
+                    this.player.leaning *= 0.9;
+                }
+                
+                this.player.vx *= 0.95;
+                this.player.x += this.player.vx;
+                
+                const currentTrackIndex = Math.floor(this.trackOffset / 5);
+                if (currentTrackIndex >= 0 && currentTrackIndex < this.track.length) {
+                    const trackPoint = this.track[currentTrackIndex];
+                    const leftBound = trackPoint.leftEdge + 20;
+                    const rightBound = trackPoint.rightEdge - 20;
+                    
+                    if (this.player.x < leftBound) {
+                        this.player.x = leftBound;
+                        this.player.vx *= -0.5;
+                    }
+                    if (this.player.x > rightBound) {
+                        this.player.x = rightBound;
+                        this.player.vx *= -0.5;
+                    }
+                }
+                
+                this.player.speed += this.player.acceleration;
+                this.player.speed = Math.max(settings.baseSpeed * 0.5, 
+                    Math.min(this.player.speed, settings.maxSpeed));
+                
+                this.player.vy = this.player.speed;
+                this.trackOffset += this.player.vy;
+                
+                if (this.player.speed > this.maxSpeedReached) {
+                    this.maxSpeedReached = this.player.speed;
+                }
+                
+                this.player.angle = this.player.vx * 2;
+                
+                if (Math.abs(this.player.vx) > 0.5 || this.player.speed > settings.baseSpeed) {
+                    this.createSnowParticles();
+                }
+            }
+            
+            createSnowParticles() {
+                for (let i = 0; i < 3; i++) {
+                    this.particles.push({
+                        x: this.player.x + (Math.random() - 0.5) * 20,
+                        y: this.player.y + 25,
+                        vx: (Math.random() - 0.5) * 3 - this.player.vx * 0.3,
+                        vy: -Math.random() * 2 - 1,
+                        life: 1,
+                        size: 3 + Math.random() * 4,
+                        alpha: 0.8
+                    });
+                }
+            }
+            
+            updateParticles(deltaTime) {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.1;
+                    p.life -= 0.03;
+                    p.alpha = p.life;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+            
+            checkCollisions() {
+                const playerBounds = {
+                    x: this.player.x - this.player.width / 2 + 5,
+                    y: this.player.y - 10,
+                    width: this.player.width - 10,
+                    height: this.player.height - 10
+                };
+                
+                for (const obstacle of this.obstacles) {
+                    const screenY = obstacle.y - this.trackOffset + this.player.y;
+                    
+                    if (screenY > -100 && screenY < this.canvas.height + 100) {
+                        const obstacleBounds = {
+                            x: obstacle.x - obstacle.width / 2,
+                            y: screenY - obstacle.height / 2,
+                            width: obstacle.width,
+                            height: obstacle.height
+                        };
+                        
+                        if (this.checkAABB(playerBounds, obstacleBounds)) {
+                            this.crash();
+                            return;
+                        }
+                    }
+                }
+            }
+            
+            checkAABB(a, b) {
+                return a.x < b.x + b.width &&
+                       a.x + a.width > b.x &&
+                       a.y < b.y + b.height &&
+                       a.y + a.height > b.y;
+            }
+            
+            crash() {
+                this.gameState = 'crashed';
+                document.getElementById('crashTime').textContent = this.timer.toFixed(2);
+                document.getElementById('gameHUD').classList.add('hidden');
+                document.getElementById('crashMenu').classList.remove('hidden');
+                
+                const flash = document.createElement('div');
+                flash.className = 'collision-overlay';
+                document.getElementById('gameContainer').appendChild(flash);
+                setTimeout(() => flash.remove(), 500);
+            }
+            
+            finishGame() {
+                this.gameState = 'finished';
+                
+                const difficultyNames = { easy: '简单', medium: '中等', hard: '困难' };
+                
+                document.getElementById('finishTime').textContent = this.timer.toFixed(2);
+                document.getElementById('finishDifficulty').textContent = difficultyNames[this.difficulty];
+                document.getElementById('finishMaxSpeed').textContent = Math.round(this.maxSpeedReached * 10);
+                
+                document.getElementById('gameHUD').classList.add('hidden');
+                document.getElementById('finishMenu').classList.remove('hidden');
+            }
+            
+            updateUI() {
+                document.getElementById('timerDisplay').textContent = this.timer.toFixed(2);
+                document.getElementById('speedDisplay').textContent = Math.round(this.player.speed * 10);
+                
+                const progress = Math.min((this.trackOffset / this.trackLength) * 100, 100);
+                document.getElementById('progressBar').style.width = progress + '%';
+            }
+            
+            render() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.drawBackground();
+                this.drawTrack();
+                this.drawObstacles();
+                this.drawFinishLine();
+                this.drawParticles();
+                this.drawPlayer();
+            }
+            
+            drawBackground() {
+                const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+                skyGradient.addColorStop(0, '#87CEEB');
+                skyGradient.addColorStop(0.5, '#B0E0E6');
+                skyGradient.addColorStop(1, '#E0F4FF');
+                this.ctx.fillStyle = skyGradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.drawMountains();
+            }
+            
+            drawMountains() {
+                const offset = (this.trackOffset * 0.05) % 400;
+                
+                this.ctx.fillStyle = '#8B9DC3';
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 180);
+                for (let x = -400 + offset; x < this.canvas.width + 400; x += 200) {
+                    this.ctx.lineTo(x, 80);
+                    this.ctx.lineTo(x + 100, 30);
+                    this.ctx.lineTo(x + 200, 80);
+                }
+                this.ctx.lineTo(this.canvas.width, 180);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                const offset2 = (this.trackOffset * 0.1) % 300;
+                this.ctx.fillStyle = '#A8C0DB';
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 230);
+                for (let x = -300 + offset2; x < this.canvas.width + 300; x += 150) {
+                    this.ctx.lineTo(x, 160);
+                    this.ctx.lineTo(x + 75, 110);
+                    this.ctx.lineTo(x + 150, 160);
+                }
+                this.ctx.lineTo(this.canvas.width, 230);
+                this.ctx.closePath();
+                this.ctx.fill();
+            }
+            
+            drawTrack() {
+                const startIndex = Math.max(0, Math.floor(this.trackOffset / 5) - 10);
+                const endIndex = Math.min(this.track.length, 
+                    Math.floor((this.trackOffset + this.canvas.height) / 5) + 10);
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, this.canvas.height);
+                
+                for (let i = endIndex; i >= startIndex; i--) {
+                    if (i >= 0 && i < this.track.length) {
+                        const trackPoint = this.track[i];
+                        const screenY = this.player.y - (this.trackOffset - trackPoint.y);
+                        
+                        if (screenY >= -10 && screenY <= this.canvas.height + 10) {
+                            this.ctx.lineTo(trackPoint.leftEdge - 50, screenY);
+                        }
+                    }
+                }
+                
+                this.ctx.lineTo(0, 0);
+                this.ctx.lineTo(0, this.canvas.height);
+                this.ctx.closePath();
+                this.ctx.fillStyle = '#D4E8F5';
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.canvas.width, this.canvas.height);
+                
+                for (let i = endIndex; i >= startIndex; i--) {
+                    if (i >= 0 && i < this.track.length) {
+                        const trackPoint = this.track[i];
+                        const screenY = this.player.y - (this.trackOffset - trackPoint.y);
+                        
+                        if (screenY >= -10 && screenY <= this.canvas.height + 10) {
+                            this.ctx.lineTo(trackPoint.rightEdge + 50, screenY);
+                        }
+                    }
+                }
+                
+                this.ctx.lineTo(this.canvas.width, 0);
+                this.ctx.lineTo(this.canvas.width, this.canvas.height);
+                this.ctx.closePath();
+                this.ctx.fillStyle = '#D4E8F5';
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                for (let i = startIndex; i <= endIndex; i++) {
+                    if (i >= 0 && i < this.track.length) {
+                        const trackPoint = this.track[i];
+                        const screenY = this.player.y - (this.trackOffset - trackPoint.y);
+                        
+                        if (screenY >= -10 && screenY <= this.canvas.height + 10) {
+                            if (i === startIndex) {
+                                this.ctx.moveTo(trackPoint.leftEdge, screenY);
+                            } else {
+                                this.ctx.lineTo(trackPoint.leftEdge, screenY);
+                            }
+                        }
+                    }
+                }
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 6;
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                for (let i = startIndex; i <= endIndex; i++) {
+                    if (i >= 0 && i < this.track.length) {
+                        const trackPoint = this.track[i];
+                        const screenY = this.player.y - (this.trackOffset - trackPoint.y);
+                        
+                        if (screenY >= -10 && screenY <= this.canvas.height + 10) {
+                            if (i === startIndex) {
+                                this.ctx.moveTo(trackPoint.rightEdge, screenY);
+                            } else {
+                                this.ctx.lineTo(trackPoint.rightEdge, screenY);
+                            }
+                        }
+                    }
+                }
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 6;
+                this.ctx.stroke();
+                
+                this.drawTrackLines(startIndex, endIndex);
+            }
+            
+            drawTrackLines(startIndex, endIndex) {
+                this.ctx.strokeStyle = 'rgba(200, 200, 200, 0.5)';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([20, 20]);
+                
+                const lineOffset = (this.trackOffset % 40);
+                
+                for (let i = 0; i < 20; i++) {
+                    const y = i * 40 - lineOffset;
+                    if (y > 0 && y < this.canvas.height) {
+                        const trackIndex = Math.max(0, 
+                            Math.floor((this.trackOffset + y - this.player.y) / 5));
+                        
+                        if (trackIndex >= 0 && trackIndex < this.track.length) {
+                            const trackPoint = this.track[trackIndex];
+                            const centerX = (trackPoint.leftEdge + trackPoint.rightEdge) / 2;
+                            
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(centerX - 15, y);
+                            this.ctx.lineTo(centerX + 15, y);
+                            this.ctx.stroke();
+                        }
+                    }
+                }
+                
+                this.ctx.setLineDash([]);
+            }
+            
+            drawObstacles() {
+                for (const obstacle of this.obstacles) {
+                    const screenY = this.player.y - (this.trackOffset - obstacle.y);
+                    
+                    if (screenY > -100 && screenY < this.canvas.height + 100) {
+                        if (obstacle.type === 'tree') {
+                            this.drawTree(obstacle.x, screenY);
+                        } else {
+                            this.drawRock(obstacle.x, screenY);
+                        }
+                    }
+                }
+            }
+            
+            drawTree(x, y) {
+                this.ctx.fillStyle = '#5D3A1A';
+                this.ctx.fillRect(x - 6, y - 5, 12, 40);
+                
+                this.ctx.fillStyle = '#228B22';
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, y - 50);
+                this.ctx.lineTo(x - 30, y);
+                this.ctx.lineTo(x + 30, y);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, y - 70);
+                this.ctx.lineTo(x - 22, y - 30);
+                this.ctx.lineTo(x + 22, y - 30);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                this.ctx.beginPath();
+                this.ctx.arc(x - 8, y - 55, 5, 0, Math.PI * 2);
+                this.ctx.arc(x + 10, y - 45, 4, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            
+            drawRock(x, y) {
+                this.ctx.fillStyle = '#696969';
+                this.ctx.beginPath();
+                this.ctx.moveTo(x - 25, y + 15);
+                this.ctx.lineTo(x - 20, y - 10);
+                this.ctx.lineTo(x - 5, y - 20);
+                this.ctx.lineTo(x + 15, y - 15);
+                this.ctx.lineTo(x + 25, y);
+                this.ctx.lineTo(x + 20, y + 15);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = '#808080';
+                this.ctx.beginPath();
+                this.ctx.moveTo(x - 15, y);
+                this.ctx.lineTo(x - 5, y - 18);
+                this.ctx.lineTo(x + 10, y - 12);
+                this.ctx.lineTo(x + 15, y - 5);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                this.ctx.beginPath();
+                this.ctx.ellipse(x - 5, y - 18, 8, 4, 0, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            
+            drawFinishLine() {
+                const finishY = this.player.y - (this.trackOffset - this.trackLength);
+                
+                if (finishY > -100 && finishY < this.canvas.height + 100) {
+                    const trackIndex = Math.max(0, 
+                        Math.floor(this.trackLength / 5));
+                    
+                    if (trackIndex >= 0 && trackIndex < this.track.length) {
+                        const trackPoint = this.track[trackIndex];
+                        const leftX = trackPoint.leftEdge;
+                        const rightX = trackPoint.rightEdge;
+                        const width = rightX - leftX;
+                        
+                        const numSquares = Math.floor(width / 20);
+                        for (let i = 0; i < numSquares; i++) {
+                            const squareX = leftX + i * 20;
+                            this.ctx.fillStyle = (i % 2 === 0) ? '#FF0000' : '#FFFFFF';
+                            this.ctx.fillRect(squareX, finishY - 5, 20, 10);
+                            
+                            this.ctx.fillStyle = (i % 2 === 0) ? '#FFFFFF' : '#FF0000';
+                            this.ctx.fillRect(squareX, finishY + 5, 20, 10);
+                        }
+                        
+                        this.ctx.fillStyle = '#8B4513';
+                        this.ctx.fillRect(leftX - 15, finishY - 60, 8, 70);
+                        this.ctx.fillRect(rightX + 7, finishY - 60, 8, 70);
+                        
+                        this.ctx.fillStyle = '#FF6600';
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(leftX - 7, finishY - 60);
+                        this.ctx.lineTo(leftX + 35, finishY - 45);
+                        this.ctx.lineTo(leftX - 7, finishY - 30);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                        
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(rightX + 15, finishY - 60);
+                        this.ctx.lineTo(rightX + 57, finishY - 45);
+                        this.ctx.lineTo(rightX + 15, finishY - 30);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                    }
+                }
+            }
+            
+            drawParticles() {
+                for (const p of this.particles) {
+                    this.ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+            }
+            
+            drawPlayer() {
+                const x = this.player.x;
+                const y = this.player.y;
+                const lean = this.player.leaning;
+                
+                this.ctx.save();
+                this.ctx.translate(x, y);
+                this.ctx.rotate(lean * 0.3);
+                
+                this.ctx.strokeStyle = '#1E90FF';
+                this.ctx.lineWidth = 5;
+                this.ctx.lineCap = 'round';
+                
+                const skiOffset = lean * 10;
+                this.ctx.beginPath();
+                this.ctx.moveTo(-15 + skiOffset, 20);
+                this.ctx.lineTo(-15 + skiOffset - 5, -10);
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(15 + skiOffset, 20);
+                this.ctx.lineTo(15 + skiOffset - 5, -10);
+                this.ctx.stroke();
+                
+                this.ctx.fillStyle = '#333';
+                this.ctx.fillRect(-12 + skiOffset, 10, 8, 10);
+                this.ctx.fillRect(8 + skiOffset, 10, 8, 10);
+                
+                this.ctx.fillStyle = '#4169E1';
+                this.ctx.beginPath();
+                this.ctx.ellipse(0, 0, 12, 20, lean * 0.2, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = '#1E90FF';
+                this.ctx.fillRect(-10 + lean * 3, -8, 8, 15);
+                this.ctx.fillRect(2 + lean * 3, -8, 8, 15);
+                
+                this.ctx.fillStyle = '#FFE4C4';
+                this.ctx.beginPath();
+                this.ctx.arc(0, -25, 12, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = '#FF0000';
+                this.ctx.beginPath();
+                this.ctx.ellipse(0, -32, 14, 8, 0, Math.PI, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.fillRect(-14, -32, 28, 6);
+                
+                this.ctx.fillStyle = '#333';
+                this.ctx.beginPath();
+                this.ctx.arc(-4, -26, 2, 0, Math.PI * 2);
+                this.ctx.arc(4, -26, 2, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 3;
+                
+                const poleAngle = lean * -0.5;
+                
+                this.ctx.save();
+                this.ctx.translate(-18 - lean * 5, -5);
+                this.ctx.rotate(poleAngle - 0.5);
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 0);
+                this.ctx.lineTo(0, 35);
+                this.ctx.stroke();
+                
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.beginPath();
+                this.ctx.arc(0, -8, 4, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.restore();
+                
+                this.ctx.save();
+                this.ctx.translate(18 - lean * 5, -5);
+                this.ctx.rotate(poleAngle + 0.5);
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 0);
+                this.ctx.lineTo(0, 35);
+                this.ctx.stroke();
+                
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.beginPath();
+                this.ctx.arc(0, -8, 4, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.restore();
+                
+                if (this.gameState === 'playing' && this.player.speed > this.difficultySettings[this.difficulty].baseSpeed * 1.5) {
+                    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    this.ctx.lineWidth = 2;
+                    
+                    for (let i = 0; i < 3; i++) {
+                        const lineY = -30 - i * 15 + Math.random() * 10;
+                        const lineLength = 10 + Math.random() * 15;
+                        
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(-20 - lean * 5, lineY);
+                        this.ctx.lineTo(-20 - lean * 5 - lineLength, lineY);
+                        this.ctx.stroke();
+                        
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(20 - lean * 5, lineY);
+                        this.ctx.lineTo(20 - lean * 5 - lineLength, lineY);
+                        this.ctx.stroke();
+                    }
+                }
+                
+                this.ctx.restore();
+            }
+            
+            gameLoop() {
+                const currentTime = performance.now();
+                const deltaTime = (currentTime - (this.lastTime || currentTime)) / 1000;
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.render();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        window.onload = () => {
+            new SkiChallenge();
+        };
+    </script>
+</body>
+</html>
