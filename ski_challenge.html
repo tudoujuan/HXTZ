@@ -355,7 +355,7 @@
                 
                 this.player = {
                     x: 400,
-                    y: 450,
+                    y: 350,
                     width: 30,
                     height: 50,
                     vx: 0,
@@ -470,7 +470,7 @@
                 
                 this.player = {
                     x: 400,
-                    y: 450,
+                    y: 350,
                     width: 30,
                     height: 50,
                     vx: 0,
@@ -685,7 +685,6 @@
                 this.drawFinishLine();
                 this.drawParticles();
                 this.drawPlayer();
-                this.drawTreesBackground();
             }
             
             drawBackground() {
@@ -704,26 +703,26 @@
                 
                 this.ctx.fillStyle = '#8B9DC3';
                 this.ctx.beginPath();
-                this.ctx.moveTo(0, 300);
+                this.ctx.moveTo(0, 180);
                 for (let x = -400 + offset; x < this.canvas.width + 400; x += 200) {
-                    this.ctx.lineTo(x, 200);
-                    this.ctx.lineTo(x + 100, 150);
-                    this.ctx.lineTo(x + 200, 200);
+                    this.ctx.lineTo(x, 80);
+                    this.ctx.lineTo(x + 100, 30);
+                    this.ctx.lineTo(x + 200, 80);
                 }
-                this.ctx.lineTo(this.canvas.width, 300);
+                this.ctx.lineTo(this.canvas.width, 180);
                 this.ctx.closePath();
                 this.ctx.fill();
                 
                 const offset2 = (this.trackOffset * 0.1) % 300;
                 this.ctx.fillStyle = '#A8C0DB';
                 this.ctx.beginPath();
-                this.ctx.moveTo(0, 350);
+                this.ctx.moveTo(0, 230);
                 for (let x = -300 + offset2; x < this.canvas.width + 300; x += 150) {
-                    this.ctx.lineTo(x, 280);
-                    this.ctx.lineTo(x + 75, 230);
-                    this.ctx.lineTo(x + 150, 280);
+                    this.ctx.lineTo(x, 160);
+                    this.ctx.lineTo(x + 75, 110);
+                    this.ctx.lineTo(x + 150, 160);
                 }
-                this.ctx.lineTo(this.canvas.width, 350);
+                this.ctx.lineTo(this.canvas.width, 230);
                 this.ctx.closePath();
                 this.ctx.fill();
             }
@@ -840,33 +839,6 @@
                 }
                 
                 this.ctx.setLineDash([]);
-            }
-            
-            drawTreesBackground() {
-                const offset = (this.trackOffset * 0.2) % 200;
-                
-                for (let x = -200 + offset; x < this.canvas.width + 200; x += 100) {
-                    const treeX = x;
-                    const treeY = 300 + Math.sin(x * 0.01) * 30;
-                    
-                    this.ctx.fillStyle = '#654321';
-                    this.ctx.fillRect(treeX - 5, treeY, 10, 30);
-                    
-                    this.ctx.fillStyle = '#228B22';
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(treeX, treeY - 40);
-                    this.ctx.lineTo(treeX - 25, treeY);
-                    this.ctx.lineTo(treeX + 25, treeY);
-                    this.ctx.closePath();
-                    this.ctx.fill();
-                    
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(treeX, treeY - 60);
-                    this.ctx.lineTo(treeX - 20, treeY - 25);
-                    this.ctx.lineTo(treeX + 20, treeY - 25);
-                    this.ctx.closePath();
-                    this.ctx.fill();
-                }
             }
             
             drawObstacles() {
